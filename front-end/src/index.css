@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+*,*::before,**:after {
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box,
+}
+
+.container {
+  @apply flex flex-col items-center justify-center gap-[3rem] border-3 border-[#3A3452] p-6 rounded-lg text-[#fff] w-[50%]
+}
+.btn-start {
+  @apply p-2 rounded-lg text-base w-full
+}
+.btn-purple {
+  @apply bg-[#A259FF] hover:bg-[#C084FC] border border-[#8E44D6]
+}
+.btn-gray {
+  @apply bg-[#2C2540] hover:bg-[#453c5c] border border-[#3A3452]
+}
+
+.flex-center {
+  @apply flex justify-center items-center w-full
+}
+.h1 {
+  @apply text-2xl
+}
+
