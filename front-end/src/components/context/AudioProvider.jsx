@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AudioContext } from './AudioContext';
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
+
 
 const API_URL = import.meta.env.VITE_API_URL || "https://l0pv9n6z5j.execute-api.us-east-1.amazonaws.com";
 
@@ -21,7 +21,7 @@ function AudioProvider({ children }) {
 	const [textChunks, setTextChunks] = useState([]);
 	const [currentChunkIndex, setCurrentChunkIndex] = useState(0);
 	const [isChunkedMode, setIsChunkedMode] = useState(false);
-	const navigate = useNavigate();
+	
 
 	useEffect(() => {
 		fetchVoices();
@@ -305,7 +305,6 @@ function AudioProvider({ children }) {
 		setSavedAudios(newSavedAudios);
 		localStorage.setItem('savedAudios', JSON.stringify(newSavedAudios));
 		toast.success("Audio saved successfully!");
-		navigate("/my-audio-files");
 	};
 
 	const deleteAudio = (id) => {
