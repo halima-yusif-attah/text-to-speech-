@@ -102,8 +102,10 @@ function Slider() {
 						disabled={!currentAudio}
 						title="Save Audio"
 					>
-						<FaSave size={20} /> <span>Save</span>
+						<FaSave size={20} /> 
+						
 					</button>
+					<span>Save</span>
 				</div>
 			</div>
 

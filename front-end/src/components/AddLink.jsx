@@ -44,7 +44,7 @@ function AddLink() {
 							readOnly
 							placeholder="Text will appear here after extraction"
 							rows={10}
-							className="w-full p-2 rounded-md resize-none outline-none bg-gray-50"
+							className="w-full p-2 rounded-md resize-none outline-none"
 						/>
 					</div>
 
