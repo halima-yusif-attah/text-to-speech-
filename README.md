@@ -47,6 +47,9 @@ text-to-speech-/
     └── deploy.yml             # CI/CD pipeline
 ```
 
+## Architecture
+![Architecture diagram](./diagram/image.png)
+
 ## Setup & Deployment
 
 ### Prerequisites

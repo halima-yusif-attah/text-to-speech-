@@ -94,7 +94,7 @@ function Slider() {
 					onChange={handleSliderChange}
 					className="w-full"
 				/>
-				<div className="flex items-center space-x-2 bg-[red]">
+				<div className="flex items-center w-full space-y-2">
 					<button
 						type="button"
 						onClick={saveAudio}

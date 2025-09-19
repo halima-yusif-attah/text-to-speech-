@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { AudioContext } from './AudioContext';
 import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
 
 const API_URL = import.meta.env.VITE_API_URL || "https://l0pv9n6z5j.execute-api.us-east-1.amazonaws.com";
 
 function AudioProvider({ children }) {
     const [text, setText] = useState("");
+	const [extractedText, setExtractedText] = useState("");
 	const [url, setUrl] = useState(null);
 	const [link, setLink] = useState("")
     const [isPending, setIsPending] = useState(false);
@@ -19,7 +21,7 @@ function AudioProvider({ children }) {
 	const [textChunks, setTextChunks] = useState([]);
 	const [currentChunkIndex, setCurrentChunkIndex] = useState(0);
 	const [isChunkedMode, setIsChunkedMode] = useState(false);
-
+	const navigate = useNavigate();
 
 	useEffect(() => {
 		fetchVoices();
@@ -38,27 +40,31 @@ function AudioProvider({ children }) {
         let textToUse = text;
 
         if (link) {
-            const fetchResponse = await fetch(
-                `${API_URL}/synthesize`,
-                {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ url: link, action: "fetchOnly" })
+            // Use extracted text if available, otherwise fetch it
+            if (extractedText) {
+                textToUse = extractedText;
+            } else {
+                const fetchResponse = await fetch(
+                    `${API_URL}/synthesize`,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ url: link, action: "fetchOnly" })
+                    }
+                );
+
+                if (!fetchResponse.ok) {
+                    const errorData = await fetchResponse.json();
+                    toast.error(errorData.error || "Failed to fetch text from URL");
+                    setIsPending(false);
+                    return;
                 }
-            );
 
-            if (!fetchResponse.ok) {
-                const errorData = await fetchResponse.json();
-                toast.error(errorData.error || "Failed to fetch text from URL");
-                setIsPending(false);
-                return;
+                const fetchData = await fetchResponse.json();
+                textToUse = fetchData.text;
+                setExtractedText(textToUse);
             }
-
-            const fetchData = await fetchResponse.json();
-            textToUse = fetchData.text;
-
-            setText(textToUse); // show fetched text in UI
-            toast.success("Text extracted successfully! Generating audio...");
+            toast.success("Generating audio from extracted text...");
         }
 
         if (!textToUse || textToUse.trim() === "") {
@@ -169,7 +175,7 @@ function AudioProvider({ children }) {
 				return;
 			}
 			const data = await response.json();
-			setText(data.text); 
+			setExtractedText(data.text); 
 			toast.success("Text extracted successfully!");
 		} catch (error) {
 			console.error("Error fetching text:", error);
@@ -178,55 +184,50 @@ function AudioProvider({ children }) {
 	};
 
 	const fetchVoices = async () => {
-		console.log("Fetching voices from:", `${API_URL}/synthesize`);
-		try {
-			const response = await fetch(
-				`${API_URL}/synthesize`,
-				{
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({
-						action: "listVoices"
-					}),
-				}
-			);
-
-
-			if (!response.ok) {
-				const errorText = await response.text();
-				console.error("Voice Response error:", response.status, errorText);
-				toast.error("Failed to load voices");
-				return;
-			}
-
-			const data = await response.json();
-			console.log("Voices data received:", data);
+		// Curated list of reliable neural voices
+		const curatedVoices = [
+			// English (US)
+			{ Id: "Joanna", Name: "Joanna", Gender: "Female", LanguageCode: "en-US", LanguageName: "English (US)" },
+			{ Id: "Matthew", Name: "Matthew", Gender: "Male", LanguageCode: "en-US", LanguageName: "English (US)" },
+			{ Id: "Amy", Name: "Amy", Gender: "Female", LanguageCode: "en-US", LanguageName: "English (US)" },
+			{ Id: "Brian", Name: "Brian", Gender: "Male", LanguageCode: "en-US", LanguageName: "English (US)" },
 			
-			const allVoices = data.voices;
+			// English (UK)
+			{ Id: "Emma", Name: "Emma", Gender: "Female", LanguageCode: "en-GB", LanguageName: "English (UK)" },
+			{ Id: "Arthur", Name: "Arthur", Gender: "Male", LanguageCode: "en-GB", LanguageName: "English (UK)" },
+			
+			// Spanish (US)
+			{ Id: "Lupe", Name: "Lupe", Gender: "Female", LanguageCode: "es-US", LanguageName: "Spanish (US)" },
+			{ Id: "Pedro", Name: "Pedro", Gender: "Male", LanguageCode: "es-US", LanguageName: "Spanish (US)" },
+			
+			// French
+			{ Id: "Lea", Name: "Lea", Gender: "Female", LanguageCode: "fr-FR", LanguageName: "French" },
+			{ Id: "Remi", Name: "Remi", Gender: "Male", LanguageCode: "fr-FR", LanguageName: "French" },
+			
+			// German
+			{ Id: "Vicki", Name: "Vicki", Gender: "Female", LanguageCode: "de-DE", LanguageName: "German" },
+			{ Id: "Daniel", Name: "Daniel", Gender: "Male", LanguageCode: "de-DE", LanguageName: "German" },
+			
+			// Italian
+			{ Id: "Bianca", Name: "Bianca", Gender: "Female", LanguageCode: "it-IT", LanguageName: "Italian" },
+			{ Id: "Adriano", Name: "Adriano", Gender: "Male", LanguageCode: "it-IT", LanguageName: "Italian" },
+			
+			// Portuguese (Brazil)
+			{ Id: "Camila", Name: "Camila", Gender: "Female", LanguageCode: "pt-BR", LanguageName: "Portuguese (Brazil)" },
+			{ Id: "Thiago", Name: "Thiago", Gender: "Male", LanguageCode: "pt-BR", LanguageName: "Portuguese (Brazil)" }
+		];
 
-			if (!allVoices || allVoices.length === 0) {
-				console.error("No voices in response:", data);
-				toast.error("No voices available");
-				return;
-			}
+		setVoices(curatedVoices);
 
-			console.log(`Loaded ${allVoices.length} voices`);
-			setVoices(allVoices);
+		// Get distinct languages
+		const uniqueLanguages = Array.from(
+			new Map(
+				curatedVoices.map((v) => [v.LanguageCode, v.LanguageName])
+			).entries()
+		).map(([code, name]) => ({ code, name }));
 
-			// Get distinct languages
-			const uniqueLanguages = Array.from(
-				new Map(
-					allVoices.map((v) => [v.LanguageCode, v.LanguageName])
-				).entries()
-			).map(([code, name]) => ({ code, name }));
-
-			console.log(`Found ${uniqueLanguages.length} languages`);
-			setLanguages(uniqueLanguages);
-			toast.success(`Loaded ${allVoices.length} voices`);
-		} catch (err) {
-			console.error("Failed to load voices:", err);
-			toast.error("Error loading voices: " + err.message);
-		}
+		setLanguages(uniqueLanguages);
+		toast.success(`Loaded ${curatedVoices.length} reliable voices`);
 	};
 
 	const splitTextIntoChunks = (text, chunkSize = 2900) => {
@@ -304,6 +305,7 @@ function AudioProvider({ children }) {
 		setSavedAudios(newSavedAudios);
 		localStorage.setItem('savedAudios', JSON.stringify(newSavedAudios));
 		toast.success("Audio saved successfully!");
+		navigate("/my-audio-files");
 	};
 
 	const deleteAudio = (id) => {
@@ -319,6 +321,8 @@ function AudioProvider({ children }) {
 			url,
 			text,
 			setText,
+			extractedText,
+			setExtractedText,
 			isPending,
 			setIsPending,
 			handleSubmit,

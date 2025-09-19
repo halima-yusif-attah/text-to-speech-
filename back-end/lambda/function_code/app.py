@@ -59,28 +59,7 @@ def lambda_handler(event, context):
         language_code = event.get("languageCode", "en-US")
         action = event.get("action", "speak")  # Default action is "speak"
 
-        # Check for listVoices action first (doesn't need text/URL)
-        if action == "listVoices":
-            language_code = event.get("languageCode")
-            include_additional = event.get("includeAdditionalLanguageCodes", False)
-
-            describe_args = {"Engine": "neural"}
-            if language_code:
-                describe_args["LanguageCode"] = language_code
-            if include_additional:
-                describe_args["IncludeAdditionalLanguageCodes"] = True
-
-            response = polly.describe_voices(**describe_args)
-            voices = response["Voices"]
-            return {
-                "statusCode": 200,
-                "headers": {
-                    "Content-Type": "application/json",
-                    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-                    "Access-Control-Allow-Methods": "OPTIONS,POST,GET"
-                },
-                "body": json.dumps({"voices": voices})
-            }
+        # Removed listVoices action - using curated voices in frontend
 
         # Handle missing input for other actions
         if not input_text and not input_url:
