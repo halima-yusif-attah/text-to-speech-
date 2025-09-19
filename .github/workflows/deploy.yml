@@ -60,5 +60,5 @@ jobs:
     
     - name: Deploy to S3
       run: |
-        BUCKET_NAME=$(cd back-end/infrastructure && terraform output -raw frontend_bucket)
+        BUCKET_NAME="text-to-speech-app-frontend-dev"
         aws s3 sync ./front-end/dist/ s3://$BUCKET_NAME --delete
