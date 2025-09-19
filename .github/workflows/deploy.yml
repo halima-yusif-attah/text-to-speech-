@@ -5,7 +5,7 @@ on:
     branches: [ main ]
 
 jobs:
-  deploy:
+  deploy-backend:
     runs-on: ubuntu-latest
     
     steps:
@@ -27,10 +27,38 @@ jobs:
       working-directory: ./back-end/infrastructure
       run: terraform init
     
-    - name: Terraform Plan
-      working-directory: ./back-end/infrastructure
-      run: terraform plan
-    
     - name: Terraform Apply
       working-directory: ./back-end/infrastructure
       run: terraform apply -auto-approve
+
+  deploy-frontend:
+    runs-on: ubuntu-latest
+    needs: deploy-backend
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v2
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+    
+    - name: Install dependencies
+      working-directory: ./front-end
+      run: npm install
+    
+    - name: Build
+      working-directory: ./front-end
+      run: npm run build
+    
+    - name: Deploy to S3
+      run: |
+        BUCKET_NAME=$(cd back-end/infrastructure && terraform output -raw frontend_bucket)
+        aws s3 sync ./front-end/dist/ s3://$BUCKET_NAME --delete

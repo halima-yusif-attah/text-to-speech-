@@ -34,6 +34,58 @@ resource "aws_s3_bucket" "tts_files" {
   }
 }
 
+# -------------------------
+# S3 Bucket for frontend hosting
+# -------------------------
+resource "aws_s3_bucket" "frontend" {
+  bucket = "${var.project_name}-frontend-${var.environment}"
+
+  tags = {
+    Name        = "frontend-bucket"
+    Environment = var.environment
+  }
+}
+
+resource "aws_s3_bucket_website_configuration" "frontend" {
+  bucket = aws_s3_bucket.frontend.id
+
+  index_document {
+    suffix = "index.html"
+  }
+
+  error_document {
+    key = "index.html"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "frontend" {
+  bucket = aws_s3_bucket.frontend.id
+
+  block_public_acls       = false
+  block_public_policy     = false
+  ignore_public_acls      = false
+  restrict_public_buckets = false
+}
+
+resource "aws_s3_bucket_policy" "frontend" {
+  bucket = aws_s3_bucket.frontend.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "PublicReadGetObject"
+        Effect    = "Allow"
+        Principal = "*"
+        Action    = "s3:GetObject"
+        Resource  = "${aws_s3_bucket.frontend.arn}/*"
+      },
+    ]
+  })
+
+  depends_on = [aws_s3_bucket_public_access_block.frontend]
+}
+
 resource "aws_s3_bucket_public_access_block" "block" {
   bucket                  = aws_s3_bucket.tts_files.id
   block_public_acls       = true
@@ -94,16 +146,8 @@ data "archive_file" "tts_zip" {
   output_path = "${path.module}/../lambda/tts.zip"
 }
 
-# ----------------------------------
-# Uploading the zip file to S3
-# ----------------------------------
-# resource "aws_s3_bucket_object" "lambda_zip_object" {
-#   bucket = aws_s3_bucket.lambda_code.id
-#   key    = data.archive_file.tts_zip.output_path
-#   source = data.archive_file.tts_zip.output_path
-#   etag   = filemd5(data.archive_file.tts_zip.output_path)
-# }
 
+# Uploading the zip file to S3
 resource "aws_s3_object" "lambda_zip_object" {
   bucket = aws_s3_bucket.lambda_code.id
   key    = "tts.zip"
@@ -130,21 +174,20 @@ resource "aws_lambda_function" "tts" {
   environment {
     variables = {
       AUDIO_BUCKET = aws_s3_bucket.tts_files.bucket
+      ALLOWED_ORIGIN = var.allowed_origin
     }
   }
 
   role = aws_iam_role.lambda_exec.arn
 }
 
-# -------------------------
 # API Gateway v2 (HTTP API)
-# -------------------------
 resource "aws_apigatewayv2_api" "http" {
   name          = "${var.project_name}-api"
   protocol_type = "HTTP"
 
   cors_configuration {
-    allow_origins = ["http://localhost:5173"]
+    allow_origins = ["http://localhost:5173", "http://${aws_s3_bucket_website_configuration.frontend.website_endpoint}"]
     allow_methods = ["POST", "OPTIONS"]
     allow_headers = ["Content-Type"]
     max_age       = 3600

@@ -16,6 +16,7 @@ function ModalContent() {
 		selectedLanguage,
 	} = useContext(AudioContext);
 
+	console.log("languages", languages);
 	const handleLanguageSelect = (code) => {
 		setSelectedLanguage(code);
 

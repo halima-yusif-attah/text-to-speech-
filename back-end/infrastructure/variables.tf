@@ -1,23 +1,29 @@
 variable "aws_region" {
-  description = "AWS region to deploy resources"
+  description = "AWS region"
   type        = string
   default     = "us-east-1"
 }
 
-variable "audio_bucket_name" {
-  description = "S3 bucket name for storing audio files"
-  type        = string
-  default     = "tts-audio-files-text-to-speech-app-dev"
-}
-
 variable "project_name" {
-  description = "Project name prefix for resources"
+  description = "Name of the project"
   type        = string
   default     = "text-to-speech-app"
 }
 
 variable "environment" {
-  description = "Deployment environment (e.g., dev, staging, prod)"
+  description = "Environment (dev, staging, prod)"
   type        = string
   default     = "dev"
+}
+
+variable "audio_bucket_name" {
+  description = "Name of the S3 bucket for audio files"
+  type        = string
+  default     = "tts-audio-files-text-to-speech-app-dev"
+}
+
+variable "allowed_origin" {
+  description = "Allowed CORS origin for the frontend"
+  type        = string
+  default     = "*"
 }

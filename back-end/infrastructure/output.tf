@@ -12,3 +12,13 @@ output "lambda_function_name" {
   description = "Name of the deployed Lambda function"
   value       = aws_lambda_function.tts.function_name
 }
+
+output "frontend_url" {
+  description = "Frontend website URL"
+  value       = aws_s3_bucket_website_configuration.frontend.website_endpoint
+}
+
+output "frontend_bucket" {
+  description = "Frontend S3 bucket name"
+  value       = aws_s3_bucket.frontend.bucket
+}

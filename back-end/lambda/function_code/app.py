@@ -12,6 +12,7 @@ s3 = boto3.client("s3")
 
 # Environment variable
 AUDIO_BUCKET = os.environ["AUDIO_BUCKET"]
+ALLOWED_ORIGIN = "*"  # Allow all origins for simplicity
 
 # Function to fetch text from a URL
 def fetch_text_from_url(url):
@@ -71,12 +72,37 @@ def lambda_handler(event, context):
             }
 
         # If action is to list available voices
-        if action == "listVoices":
-            if language_code:
-                response = polly.describe_voices(LanguageCode=language_code)
-            else:
-                response = polly.describe_voices()
+        # if action == "listVoices":
+        #     if language_code:
+        #         response = polly.describe_voices(LanguageCode=language_code)
+        #     else:
+        #         response = polly.describe_voices()
 
+        #     voices = response["Voices"]
+        #     return {
+        #         "statusCode": 200,
+        #         "headers": {
+        #             "Content-Type": "application/json",
+        #             "Access-Control-Allow-Origin": "*",
+        #             "Access-Control-Allow-Methods": "OPTIONS,POST,GET"
+        #         },
+        #         "body": json.dumps({"voices": voices})
+        #     }
+
+        if action == "listVoices":
+            language_code = event.get("languageCode")
+            engine = event.get("engine")
+            include_additional = event.get("includeAdditionalLanguageCodes", False)
+
+            describe_args = {}
+            if language_code:
+                describe_args["LanguageCode"] = language_code
+            if engine:
+                describe_args["Engine"] = engine
+            if include_additional:
+                describe_args["IncludeAdditionalLanguageCodes"] = True
+
+            response = polly.describe_voices(**describe_args)
             voices = response["Voices"]
             return {
                 "statusCode": 200,
@@ -88,9 +114,7 @@ def lambda_handler(event, context):
                 "body": json.dumps({"voices": voices})
             }
 
-
-        
-        if action == "fetchOnly":
+        elif action == "fetchOnly":
             fetched_text = fetch_text_from_url(input_url)
             return {
                 "statusCode": 200,
