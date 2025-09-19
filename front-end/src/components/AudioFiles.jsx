@@ -1,14 +1,38 @@
-import { useContext } from 'react';
+import { useContext, useState, useRef } from 'react';
 import { IoMdArrowBack } from 'react-icons/io';
-import { FaPlay, FaTrash, FaDownload } from 'react-icons/fa';
+import { FaPlay, FaPause, FaTrash, FaDownload } from 'react-icons/fa';
 import { AudioContext } from './context/AudioContext';
 
 function AudioFiles() {
 	const { savedAudios, deleteAudio } = useContext(AudioContext);
+	const [playingAudio, setPlayingAudio] = useState(null);
+	const [isPlaying, setIsPlaying] = useState(false);
+	const audioRef = useRef(null);
 
-	const handlePlay = (audioUrl) => {
-		const audio = new Audio(audioUrl);
-		audio.play();
+	const handlePlayPause = (audioUrl, audioId) => {
+		if (playingAudio === audioId && isPlaying) {
+			// Pause current audio
+			audioRef.current?.pause();
+			setIsPlaying(false);
+		} else {
+			// Stop any currently playing audio
+			if (audioRef.current) {
+				audioRef.current.pause();
+				audioRef.current.currentTime = 0;
+			}
+			
+			// Play new audio
+			audioRef.current = new Audio(audioUrl);
+			audioRef.current.play();
+			setPlayingAudio(audioId);
+			setIsPlaying(true);
+			
+			// Handle audio end
+			audioRef.current.onended = () => {
+				setIsPlaying(false);
+				setPlayingAudio(null);
+			};
+		}
 	};
 
 	const handleDownload = (audioUrl, fileName) => {
@@ -61,11 +85,11 @@ function AudioFiles() {
 									</div>
 									<div className="flex space-x-2">
 										<button
-											onClick={() => handlePlay(audio.url)}
+											onClick={() => handlePlayPause(audio.url, audio.id)}
 											className="btn-primary p-2 rounded"
-											title="Play"
+											title={playingAudio === audio.id && isPlaying ? "Pause" : "Play"}
 										>
-											<FaPlay size={14} />
+											{playingAudio === audio.id && isPlaying ? <FaPause size={14} /> : <FaPlay size={14} />}
 										</button>
 										<button
 											onClick={() => handleDownload(audio.url, audio.fileName)}

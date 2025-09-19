@@ -82,7 +82,7 @@ function AudioProvider({ children }) {
             setTextChunks(chunks);
             setCurrentChunkIndex(0);
             setIsChunkedMode(true);
-            toast.info(`Text is long (${textToUse.length} chars). Will process in ${chunks.length} chunks.`);
+            toast.error(`Text is long (${textToUse.length} chars). Will process in ${chunks.length} chunks.`);
             
             // Generate first chunk
             await generateChunkedAudio(0);
