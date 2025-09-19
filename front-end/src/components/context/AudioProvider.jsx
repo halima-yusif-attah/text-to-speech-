@@ -88,7 +88,7 @@ function AudioProvider({ children }) {
         }
 
         const synthData = await synthResponse.json();
-        setUrl(synthData.url); // set presigned audio URL
+        setUrl(synthData.url); 
         toast.success(`Audio generated with ${selectedVoiceObj?.Name || selectedVoice} voice!`);
 
     } catch (error) {
@@ -134,50 +134,13 @@ function AudioProvider({ children }) {
 			}
 			const data = await response.json();
 			console.log("Fetched text:", data);
-			setText(data.text); // show it in the UI
+			setText(data.text); 
 			toast.success("Text extracted successfully!");
 		} catch (error) {
 			console.error("Error fetching text:", error);
 			toast.error("Failed to extract text");
 		}
 	};
-
-	// const fetchVoices = async () => {
-	// 	try {
-	// 		const response = await fetch("https://l0pv9n6z5j.execute-api.us-east-1.amazonaws.com/synthesize", {
-	// 			method: "POST",
-	// 			headers: { "Content-Type": "application/json" },
-	// 			body: JSON.stringify({ action: "listVoices" }),
-	// 		});
-
-	// 		if (!response.ok) {
-	// 			console.error("Voice Response not ok:", response.status, response.statusText);
-	// 			return;
-	// 		}
-
-	// 		const data = await response.json();
-	// 		console.log("Voices response:", data);
-			
-	// 		const allVoices = data.voices;
-	// 		if (!allVoices) {
-	// 			console.error("No voices in response:", data);
-	// 			return;
-	// 		}
-
-	// 		setVoices(allVoices);
-
-	// 		const uniqueLanguages = Array.from(
-	// 			new Map(
-	// 				allVoices.map((v) => [v.LanguageCode, v.LanguageName])
-	// 			).entries()
-	// 		).map(([code, name]) => ({ code, name }));
-
-	// 		setLanguages(uniqueLanguages);
-	// 	} catch (err) {
-	// 		console.error("Failed to load voices:", err);
-	// 	}
-	// };
-
 
 	const fetchVoices = async () => {
 		console.log("Fetching voices from:", `${API_URL}/synthesize`);

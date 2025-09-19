@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useState, useMemo } from "react";
 import { IoIosSearch } from "react-icons/io";
 import { IoMdClose } from "react-icons/io";
 import { ModalContext } from "./ModalContext";
@@ -6,6 +6,7 @@ import { AudioContext } from "../context/AudioContext";
 
 
 function ModalContent() {
+	const [searchTerm, setSearchTerm] = useState("");
 	const modal = useContext(ModalContext);
 	const { closeModal } = modal;
 	const {
@@ -16,7 +17,15 @@ function ModalContent() {
 		selectedLanguage,
 	} = useContext(AudioContext);
 
-	console.log("languages", languages);
+	// Filter languages based on search term
+	const filteredLanguages = useMemo(() => {
+		if (!searchTerm) return languages.slice(0, 20); // Show first 20 by default
+		return languages.filter(lang => 
+			lang.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+			lang.code.toLowerCase().includes(searchTerm.toLowerCase())
+		);
+	}, [languages, searchTerm]);
+
 	const handleLanguageSelect = (code) => {
 		setSelectedLanguage(code);
 
@@ -25,6 +34,7 @@ function ModalContent() {
 		if (defaultVoice) {
 			setSelectedVoice(defaultVoice.Id);
 		}
+		closeModal(); // Close modal after selection
 	};
 
 
@@ -40,14 +50,14 @@ function ModalContent() {
 				<h1 className="h1 mt-2 text-center">Select Language</h1>
 			</div>
 
-			<div tabIndex="-1" className=" flex items-center my-4 w-[80%] mx-auto ">
-				<button className="absolute left-20">
-					<IoIosSearch size={20} />
-				</button>
+			<div className="relative flex items-center my-4 w-[80%] mx-auto">
+				<IoIosSearch className="absolute left-3 text-gray-400" size={20} />
 				<input
 					type="text"
-					placeholder="Search..."
-					className="w-full outline-0 border border-[#4E4569] focus:border-2 focus:outline-0 rounded-4xl p-2 pl-10 text-base relative"
+					value={searchTerm}
+					onChange={(e) => setSearchTerm(e.target.value)}
+					placeholder="Search languages..."
+					className="w-full outline-0 border border-[#4E4569] focus:border-2 focus:outline-0 rounded-lg p-2 pl-10 text-base bg-[#2C2540] text-white"
 				/>
 			</div>
 
@@ -57,9 +67,19 @@ function ModalContent() {
 						No languages available, generate audio to see languages.
 					</p>
 				)}
+				{searchTerm && filteredLanguages.length === 0 && (
+					<p className="text-center text-sm text-gray-400">
+						No languages found matching "{searchTerm}"
+					</p>
+				)}
+				{!searchTerm && languages.length > 20 && (
+					<p className="text-center text-sm text-gray-400 mb-2">
+						Showing first 20 languages. Use search to find more.
+					</p>
+				)}
 			</div>
-			<div className="languages grid grid-cols-2 gap-4 mb-4 w-full">
-				{languages?.map(({ code, name }) => {
+			<div className="languages grid grid-cols-2 gap-4 mb-4 w-full max-h-96 overflow-y-auto">
+				{filteredLanguages?.map(({ code, name }) => {
 					const voiceForLang = voices.find((v) => v.LanguageCode === code);
 
 					// Format: English (Joanna)
