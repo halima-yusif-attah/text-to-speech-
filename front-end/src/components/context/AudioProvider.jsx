@@ -14,11 +14,18 @@ function AudioProvider({ children }) {
 	const [voices, setVoices] = useState([]); 
 	const [selectedLanguage, setSelectedLanguage] = useState(null);
 	const [selectedVoice, setSelectedVoice] = useState("Joanna");
+	const [savedAudios, setSavedAudios] = useState([]);
+	const [currentAudio, setCurrentAudio] = useState(null);
 
    console.log("link-entered1", link);
 
 	useEffect(() => {
 		fetchVoices();
+		// Load saved audios from localStorage
+		const saved = localStorage.getItem('savedAudios');
+		if (saved) {
+			setSavedAudios(JSON.parse(saved));
+		}
 	}, []);
 
 
@@ -103,7 +110,19 @@ function AudioProvider({ children }) {
         }
 
         const synthData = await synthResponse.json();
-        setUrl(synthData.url); 
+        setUrl(synthData.url);
+        
+        // Store current audio info for potential saving
+        setCurrentAudio({
+            id: Date.now(),
+            url: synthData.url,
+            text: textToUse.substring(0, 100) + (textToUse.length > 100 ? '...' : ''),
+            voice: selectedVoiceObj?.Name || selectedVoice,
+            language: selectedVoiceObj?.LanguageName || 'English',
+            createdAt: new Date().toISOString(),
+            fileName: synthData.file
+        });
+        
         toast.success(`Audio generated with ${selectedVoiceObj?.Name || selectedVoice} voice!`);
 
     } catch (error) {
@@ -210,6 +229,25 @@ function AudioProvider({ children }) {
 		}
 	};
 
+	const saveAudio = () => {
+		if (!currentAudio) {
+			toast.error("No audio to save");
+			return;
+		}
+
+		const newSavedAudios = [...savedAudios, currentAudio];
+		setSavedAudios(newSavedAudios);
+		localStorage.setItem('savedAudios', JSON.stringify(newSavedAudios));
+		toast.success("Audio saved successfully!");
+	};
+
+	const deleteAudio = (id) => {
+		const newSavedAudios = savedAudios.filter(audio => audio.id !== id);
+		setSavedAudios(newSavedAudios);
+		localStorage.setItem('savedAudios', JSON.stringify(newSavedAudios));
+		toast.success("Audio deleted successfully!");
+	};
+
 
 
     const value = {
@@ -230,6 +268,10 @@ function AudioProvider({ children }) {
 			setSelectedLanguage,
 			selectedVoice,
 			setSelectedVoice,
+			savedAudios,
+			currentAudio,
+			saveAudio,
+			deleteAudio,
 		};
 	return (
 		<AudioContext.Provider value={value}>{children}</AudioContext.Provider>
