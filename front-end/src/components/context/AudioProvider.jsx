@@ -16,6 +16,9 @@ function AudioProvider({ children }) {
 	const [selectedVoice, setSelectedVoice] = useState("Joanna");
 	const [savedAudios, setSavedAudios] = useState([]);
 	const [currentAudio, setCurrentAudio] = useState(null);
+	const [textChunks, setTextChunks] = useState([]);
+	const [currentChunkIndex, setCurrentChunkIndex] = useState(0);
+	const [isChunkedMode, setIsChunkedMode] = useState(false);
 
    console.log("link-entered1", link);
 
@@ -71,17 +74,20 @@ function AudioProvider({ children }) {
         const selectedVoiceObj = voices.find(v => v.Id === selectedVoice);
         const voiceLanguageCode = selectedVoiceObj ? selectedVoiceObj.LanguageCode : "en-US";
         
-        // Check if voice supports neural engine (higher text limit)
-        const isNeuralVoice = selectedVoiceObj?.SupportedEngines?.includes('neural');
-        const maxLength = isNeuralVoice ? 100000 : 3000;
-        
-        // Truncate text if it exceeds Polly limits
-        if (textToUse.length > maxLength) {
-            textToUse = textToUse.substring(0, maxLength);
-            toast.warning(`Text truncated to ${maxLength} characters for ${isNeuralVoice ? 'neural' : 'standard'} voice`);
-        }
-
         console.log(`Using voice: ${selectedVoice}, language: ${voiceLanguageCode}, text length: ${textToUse.length}`);
+        
+        // Check if text is too long and needs chunking
+        if (textToUse.length > 2900) {
+            const chunks = splitTextIntoChunks(textToUse);
+            setTextChunks(chunks);
+            setCurrentChunkIndex(0);
+            setIsChunkedMode(true);
+            toast.info(`Text is long (${textToUse.length} chars). Will process in ${chunks.length} chunks.`);
+            
+            // Generate first chunk
+            await generateChunkedAudio(0);
+            return;
+        }
 
         // Now submit the text for audio generation
         const synthResponse = await fetch(
@@ -229,6 +235,71 @@ function AudioProvider({ children }) {
 		}
 	};
 
+	const splitTextIntoChunks = (text, chunkSize = 2900) => {
+		const chunks = [];
+		for (let i = 0; i < text.length; i += chunkSize) {
+			chunks.push(text.substring(i, i + chunkSize));
+		}
+		return chunks;
+	};
+
+	const generateChunkedAudio = async (chunkIndex = 0) => {
+		if (chunkIndex >= textChunks.length) {
+			toast.success("All audio chunks completed!");
+			setIsChunkedMode(false);
+			setCurrentChunkIndex(0);
+			return;
+		}
+
+		setIsPending(true);
+		const chunk = textChunks[chunkIndex];
+		const selectedVoiceObj = voices.find(v => v.Id === selectedVoice);
+		const voiceLanguageCode = selectedVoiceObj ? selectedVoiceObj.LanguageCode : "en-US";
+
+		try {
+			const synthResponse = await fetch(
+				`${API_URL}/synthesize`,
+				{
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({
+						text: chunk,
+						voiceId: selectedVoice,
+						languageCode: voiceLanguageCode
+					}),
+				}
+			);
+
+			if (!synthResponse.ok) {
+				const errorData = await synthResponse.json();
+				toast.error(errorData.error || "Failed to generate audio chunk");
+				setIsPending(false);
+				return;
+			}
+
+			const synthData = await synthResponse.json();
+			setUrl(synthData.url);
+			setCurrentChunkIndex(chunkIndex + 1);
+
+			setCurrentAudio({
+				id: Date.now(),
+				url: synthData.url,
+				text: chunk.substring(0, 100) + (chunk.length > 100 ? '...' : ''),
+				voice: selectedVoiceObj?.Name || selectedVoice,
+				language: selectedVoiceObj?.LanguageName || 'English',
+				createdAt: new Date().toISOString(),
+				fileName: synthData.file
+			});
+
+			toast.success(`Chunk ${chunkIndex + 1}/${textChunks.length} generated!`);
+		} catch (error) {
+			console.error("Error generating chunk:", error);
+			toast.error("Failed to generate audio chunk");
+		} finally {
+			setIsPending(false);
+		}
+	};
+
 	const saveAudio = () => {
 		if (!currentAudio) {
 			toast.error("No audio to save");
@@ -272,6 +343,10 @@ function AudioProvider({ children }) {
 			currentAudio,
 			saveAudio,
 			deleteAudio,
+			isChunkedMode,
+			currentChunkIndex,
+			textChunks,
+			generateChunkedAudio,
 		};
 	return (
 		<AudioContext.Provider value={value}>{children}</AudioContext.Provider>

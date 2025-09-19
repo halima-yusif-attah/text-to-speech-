@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AudioContext } from "./context/AudioContext";
-import { FaPlay, FaSave } from 'react-icons/fa6';
+import { FaPlay } from 'react-icons/fa6';
+import { FaSave } from "react-icons/fa";
 import { IoPause } from "react-icons/io5";
 
 
@@ -8,7 +9,7 @@ import { IoPause } from "react-icons/io5";
 function Slider() {
 	const [isPlaying, setIsPlaying] = useState(false);
 	const audio = useContext(AudioContext);
-	const { url, progress, setProgress, saveAudio, currentAudio } = audio;
+	const { url, progress, setProgress, saveAudio, currentAudio, isChunkedMode, currentChunkIndex, textChunks, generateChunkedAudio } = audio;
 	const audioRef = useRef(null);
 
 	console.log("audio-url", url);
@@ -68,6 +69,18 @@ function Slider() {
 
 	return (
 		<div className="w-full space-y-4">
+			{/* Chunked Mode Info */}
+			{isChunkedMode && (
+				<div className="bg-[#2C2540] p-3 rounded-lg border border-[#3A3452] text-center">
+					<p className="text-white text-sm">
+						Chunk {currentChunkIndex}/{textChunks.length}
+					</p>
+					<p className="text-gray-400 text-xs">
+						Long text is being processed in chunks
+					</p>
+				</div>
+			)}
+
 			<div className="flex items-center justify-center space-x-4 w-full">
 				<button
 					type="button"
@@ -96,6 +109,20 @@ function Slider() {
 					<FaSave size={20} />
 				</button>
 			</div>
+
+			{/* Next Chunk Button */}
+			{isChunkedMode && currentChunkIndex < textChunks.length && (
+				<div className="flex justify-center">
+					<button
+						type="button"
+						onClick={() => generateChunkedAudio(currentChunkIndex)}
+						className="btn-start btn-purple px-6 py-2"
+						disabled={audio.isPending}
+					>
+						{audio.isPending ? "Generating..." : `Generate Next Chunk (${currentChunkIndex + 1}/${textChunks.length})`}
+					</button>
+				</div>
+			)}
 		</div>
 	);
 }
