@@ -63,8 +63,18 @@ function AudioProvider({ children }) {
         // Get selected voice language code
         const selectedVoiceObj = voices.find(v => v.Id === selectedVoice);
         const voiceLanguageCode = selectedVoiceObj ? selectedVoiceObj.LanguageCode : "en-US";
+        
+        // Check if voice supports neural engine (higher text limit)
+        const isNeuralVoice = selectedVoiceObj?.SupportedEngines?.includes('neural');
+        const maxLength = isNeuralVoice ? 100000 : 3000;
+        
+        // Truncate text if it exceeds Polly limits
+        if (textToUse.length > maxLength) {
+            textToUse = textToUse.substring(0, maxLength);
+            toast.warning(`Text truncated to ${maxLength} characters for ${isNeuralVoice ? 'neural' : 'standard'} voice`);
+        }
 
-        console.log(`Using voice: ${selectedVoice}, language: ${voiceLanguageCode}`);
+        console.log(`Using voice: ${selectedVoice}, language: ${voiceLanguageCode}, text length: ${textToUse.length}`);
 
         // Now submit the text for audio generation
         const synthResponse = await fetch(
@@ -82,7 +92,12 @@ function AudioProvider({ children }) {
 
         if (!synthResponse.ok) {
             const errorData = await synthResponse.json();
-            toast.error(errorData.error || "Failed to generate audio");
+            console.error("Synthesis error:", errorData);
+            if (errorData.error && errorData.error.includes('limit')) {
+                toast.error("Text is too long for this voice. Try selecting a neural voice or shortening the text.");
+            } else {
+                toast.error(errorData.error || "Failed to generate audio");
+            }
             setIsPending(false);
             return;
         }

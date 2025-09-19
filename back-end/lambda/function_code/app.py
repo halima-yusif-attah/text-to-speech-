@@ -144,6 +144,12 @@ def lambda_handler(event, context):
         else:
             text = "Hello from Polly"
 
+        # Check text length limits
+        max_length = 100000 if voice_id in ['neural'] else 3000  # Simplified check
+        if len(text) > max_length:
+            text = text[:max_length]
+            print(f"Text truncated to {max_length} characters")
+
         # Generate audio with Polly
         response = polly.synthesize_speech(
             Text=text,
