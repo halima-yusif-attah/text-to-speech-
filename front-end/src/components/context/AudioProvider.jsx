@@ -20,11 +20,9 @@ function AudioProvider({ children }) {
 	const [currentChunkIndex, setCurrentChunkIndex] = useState(0);
 	const [isChunkedMode, setIsChunkedMode] = useState(false);
 
-   console.log("link-entered1", link);
 
 	useEffect(() => {
 		fetchVoices();
-		// Load saved audios from localStorage
 		const saved = localStorage.getItem('savedAudios');
 		if (saved) {
 			setSavedAudios(JSON.parse(saved));
@@ -39,7 +37,6 @@ function AudioProvider({ children }) {
     try {
         let textToUse = text;
 
-        // If a link is provided, fetch extracted text first
         if (link) {
             const fetchResponse = await fetch(
                 `${API_URL}/synthesize`,
@@ -146,7 +143,6 @@ function AudioProvider({ children }) {
 			toast.error("Please enter a valid URL");
 			return;
 		}
-		console.log("fetchurl", link);
 
 		// Call backend to fetch and extract text from the URL
 		try {
@@ -173,7 +169,6 @@ function AudioProvider({ children }) {
 				return;
 			}
 			const data = await response.json();
-			console.log("Fetched text:", data);
 			setText(data.text); 
 			toast.success("Text extracted successfully!");
 		} catch (error) {
@@ -196,7 +191,6 @@ function AudioProvider({ children }) {
 				}
 			);
 
-			console.log("Voice response status:", response.status);
 
 			if (!response.ok) {
 				const errorText = await response.text();

@@ -4,13 +4,14 @@ import { ModalContext } from "./modal/ModalContext";
 import Backdrop from "./modal/Backdrop";
 import { IoMdArrowBack } from "react-icons/io";
 import { AudioContext } from "./context/AudioContext";
+import { useNavigate } from "react-router-dom";
 
 function AddText() {
-	// const [url, setUrl] = useState("");
 	const audio = useContext(AudioContext);
 	const { text, setText, isPending, handleSubmit, voices } = audio;
 	const modal = useContext(ModalContext);
 	const { openModal, showModal } = modal;
+	const navigate = useNavigate();
 
 
 
@@ -20,7 +21,7 @@ function AddText() {
 		<>
 			{showModal && <Backdrop />}
 			<button
-				onClick={() => window.history.back()}
+				onClick={() => navigate("/")}
 				className="flex place-items-center gap-4 w-fit p-2 btn-gray text-white absolute top-5 left-5 rounded-lg "
 			>
 				<IoMdArrowBack size={20} color="white" />

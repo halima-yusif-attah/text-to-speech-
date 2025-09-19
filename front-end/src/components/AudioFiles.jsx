@@ -2,20 +2,22 @@ import { useContext, useState, useRef } from 'react';
 import { IoMdArrowBack } from 'react-icons/io';
 import { FaPlay, FaPause, FaTrash, FaDownload } from 'react-icons/fa';
 import { AudioContext } from './context/AudioContext';
+import { useNavigate } from 'react-router-dom';
 
 function AudioFiles() {
 	const { savedAudios, deleteAudio } = useContext(AudioContext);
 	const [playingAudio, setPlayingAudio] = useState(null);
 	const [isPlaying, setIsPlaying] = useState(false);
 	const audioRef = useRef(null);
+	const navigate = useNavigate();
 
 	const handlePlayPause = (audioUrl, audioId) => {
 		if (playingAudio === audioId && isPlaying) {
-			// Pause current audio
+			
 			audioRef.current?.pause();
 			setIsPlaying(false);
 		} else {
-			// Stop any currently playing audio
+			
 			if (audioRef.current) {
 				audioRef.current.pause();
 				audioRef.current.currentTime = 0;
@@ -55,7 +57,7 @@ function AudioFiles() {
 	return (
 		<>
 			<button
-				onClick={() => window.history.back()}
+				onClick={() => navigate("/")}
 				className="flex place-items-center gap-4 w-fit p-2 btn-gray text-white absolute top-5 left-5 rounded-lg "
 			>
 				<IoMdArrowBack size={20} color="white" />

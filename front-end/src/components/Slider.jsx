@@ -12,10 +12,6 @@ function Slider() {
 	const { url, progress, setProgress, saveAudio, currentAudio, isChunkedMode, currentChunkIndex, textChunks, generateChunkedAudio } = audio;
 	const audioRef = useRef(null);
 
-	console.log("audio-url", url);
-	// console.log("audio-progress", progress);
-	// console.log("audioRef.current", audioRef.current);
-
 
 	// Update progress as audio plays
 	useEffect(() => {
@@ -98,15 +94,17 @@ function Slider() {
 					onChange={handleSliderChange}
 					className="w-full"
 				/>
-				<button
-					type="button"
-					onClick={saveAudio}
-					className="btn-primary p-4 rounded-full"
-					disabled={!currentAudio}
-					title="Save Audio"
-				>
-					<FaSave size={20} /> <span>Save</span>
-				</button>
+				<div className="flex items-center space-x-2 bg-[red]">
+					<button
+						type="button"
+						onClick={saveAudio}
+						className="btn-primary p-4 rounded-full"
+						disabled={!currentAudio}
+						title="Save Audio"
+					>
+						<FaSave size={20} /> <span>Save</span>
+					</button>
+				</div>
 			</div>
 
 			{/* Next Chunk Button */}

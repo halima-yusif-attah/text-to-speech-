@@ -62,14 +62,11 @@ def lambda_handler(event, context):
         # Check for listVoices action first (doesn't need text/URL)
         if action == "listVoices":
             language_code = event.get("languageCode")
-            engine = event.get("engine")
             include_additional = event.get("includeAdditionalLanguageCodes", False)
 
-            describe_args = {}
+            describe_args = {"Engine": "neural"}
             if language_code:
                 describe_args["LanguageCode"] = language_code
-            if engine:
-                describe_args["Engine"] = engine
             if include_additional:
                 describe_args["IncludeAdditionalLanguageCodes"] = True
 
@@ -119,48 +116,23 @@ def lambda_handler(event, context):
         else:
             text = "Hello from Polly"
 
-        # Check text length limits
-        max_length = 100000 if voice_id in ['neural'] else 3000  # Simplified check
+        # Check text length limits for neural voices
+        max_length = 100000  # Neural voices support up to 100k characters
         if len(text) > max_length:
             text = text[:max_length]
             print(f"Text truncated to {max_length} characters")
 
-        # Determine the best engine for this voice
-        engine = None  # Let Polly choose by default
-        try:
-            voice_details = polly.describe_voices(VoiceId=voice_id)
-            if voice_details['Voices']:
-                supported_engines = voice_details['Voices'][0]['SupportedEngines']
-                
-                # Choose engine in order of preference: neural > standard > generative
-                if 'neural' in supported_engines:
-                    engine = 'neural'
-                elif 'standard' in supported_engines:
-                    engine = 'standard'
-                elif 'generative' in supported_engines:
-                    engine = 'generative'
-                else:
-                    engine = supported_engines[0]  # Use first available
-                    
-                print(f"Using engine: {engine} for voice: {voice_id}")
-            else:
-                print(f"No voice details found for {voice_id}, letting Polly choose engine")
-                
-        except Exception as e:
-            print(f"Could not get voice details for {voice_id}: {e}, letting Polly choose engine")
-            engine = None
+        # Use neural engine for all voices since we only fetch neural voices
+        engine = 'neural'
+        print(f"Using neural engine for voice: {voice_id}")
 
-        # Generate audio with Polly using appropriate engine
-        synthesize_params = {
-            "Text": text,
-            "OutputFormat": "mp3",
-            "VoiceId": voice_id
-        }
-        
-        if engine:
-            synthesize_params["Engine"] = engine
-            
-        response = polly.synthesize_speech(**synthesize_params)
+        # Generate audio with Polly using neural engine
+        response = polly.synthesize_speech(
+            Text=text,
+            OutputFormat="mp3",
+            VoiceId=voice_id,
+            Engine="neural"
+        )
 
         file_name = f"{uuid.uuid4()}.mp3"
         file_path = f"/tmp/{file_name}"
