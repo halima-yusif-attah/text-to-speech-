@@ -243,54 +243,58 @@ function AudioProvider({ children }) {
 	// };
 
 
-	 const fetchVoices = async () => {
-			try {
-				const response = await fetch(
-					`${API_URL}/synthesize`,
-					{
-						method: "POST",
-						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({
-							action: "listVoices",
-							// Optional:
-							// languageCode: "en-US",
-							// engine: "neural",
-							// includeAdditionalLanguageCodes: true
-						}),
-					}
-				);
-
-				if (!response.ok) {
-					console.error(
-						"Voice Response not ok:",
-						response.status,
-						response.statusText
-					);
-					return;
+	const fetchVoices = async () => {
+		console.log("Fetching voices from:", `${API_URL}/synthesize`);
+		try {
+			const response = await fetch(
+				`${API_URL}/synthesize`,
+				{
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({
+						action: "listVoices"
+					}),
 				}
+			);
 
-				const data = await response.json();
-				const allVoices = data.voices;
+			console.log("Voice response status:", response.status);
 
-				if (!allVoices) {
-					console.error("No voices in response:", data);
-					return;
-				}
-
-				setVoices(allVoices);
-
-				// Get distinct languages
-				const uniqueLanguages = Array.from(
-					new Map(
-						allVoices.map((v) => [v.LanguageCode, v.LanguageName])
-					).entries()
-				).map(([code, name]) => ({ code, name }));
-
-				setLanguages(uniqueLanguages);
-			} catch (err) {
-				console.error("Failed to load voices:", err);
+			if (!response.ok) {
+				const errorText = await response.text();
+				console.error("Voice Response error:", response.status, errorText);
+				toast.error("Failed to load voices");
+				return;
 			}
-		};
+
+			const data = await response.json();
+			console.log("Voices data received:", data);
+			
+			const allVoices = data.voices;
+
+			if (!allVoices || allVoices.length === 0) {
+				console.error("No voices in response:", data);
+				toast.error("No voices available");
+				return;
+			}
+
+			console.log(`Loaded ${allVoices.length} voices`);
+			setVoices(allVoices);
+
+			// Get distinct languages
+			const uniqueLanguages = Array.from(
+				new Map(
+					allVoices.map((v) => [v.LanguageCode, v.LanguageName])
+				).entries()
+			).map(([code, name]) => ({ code, name }));
+
+			console.log(`Found ${uniqueLanguages.length} languages`);
+			setLanguages(uniqueLanguages);
+			toast.success(`Loaded ${allVoices.length} voices`);
+		} catch (err) {
+			console.error("Failed to load voices:", err);
+			toast.error("Error loading voices: " + err.message);
+		}
+	};
 
 
 

@@ -59,7 +59,33 @@ def lambda_handler(event, context):
         language_code = event.get("languageCode", "en-US")
         action = event.get("action", "speak")  # Default action is "speak"
 
-        # Handle missing input
+        # Check for listVoices action first (doesn't need text/URL)
+        if action == "listVoices":
+            language_code = event.get("languageCode")
+            engine = event.get("engine")
+            include_additional = event.get("includeAdditionalLanguageCodes", False)
+
+            describe_args = {}
+            if language_code:
+                describe_args["LanguageCode"] = language_code
+            if engine:
+                describe_args["Engine"] = engine
+            if include_additional:
+                describe_args["IncludeAdditionalLanguageCodes"] = True
+
+            response = polly.describe_voices(**describe_args)
+            voices = response["Voices"]
+            return {
+                "statusCode": 200,
+                "headers": {
+                    "Content-Type": "application/json",
+                    "Access-Control-Allow-Origin": "*",
+                    "Access-Control-Allow-Methods": "OPTIONS,POST,GET"
+                },
+                "body": json.dumps({"voices": voices})
+            }
+
+        # Handle missing input for other actions
         if not input_text and not input_url:
             return {
                 "statusCode": 400,
@@ -71,23 +97,7 @@ def lambda_handler(event, context):
                 "body": json.dumps({"error": "No text or URL provided"})
             }
 
-        # If action is to list available voices
-        # if action == "listVoices":
-        #     if language_code:
-        #         response = polly.describe_voices(LanguageCode=language_code)
-        #     else:
-        #         response = polly.describe_voices()
-
-        #     voices = response["Voices"]
-        #     return {
-        #         "statusCode": 200,
-        #         "headers": {
-        #             "Content-Type": "application/json",
-        #             "Access-Control-Allow-Origin": "*",
-        #             "Access-Control-Allow-Methods": "OPTIONS,POST,GET"
-        #         },
-        #         "body": json.dumps({"voices": voices})
-        #     }
+      
 
         if action == "listVoices":
             language_code = event.get("languageCode")
@@ -186,74 +196,3 @@ def lambda_handler(event, context):
             "body": json.dumps({"error": str(e)})
         }
 
-
-
-
-# def lambda_handler(event, context):
-#     try:
-#         # Event may come in as stringified JSON from API Gateway
-#         if isinstance(event, str):
-#             event = json.loads(event)
-#         elif "body" in event:
-#             event = json.loads(event["body"])
-
-#         text = event.get("text", "Hello from Polly")
-#         voice = event.get("voice", "Joanna")
-
-#         # Generate audio
-#         response = polly.synthesize_speech(
-#             Text=text,
-#             OutputFormat="mp3",
-#             VoiceId=voice
-#         )
-
-#         file_name = f"{uuid.uuid4()}.mp3"
-#         file_path = f"/tmp/{file_name}"
-
-#         with open(file_path, "wb") as f:
-#             f.write(response["AudioStream"].read())
-
-#         # Upload to S3
-#         s3.upload_file(file_path, AUDIO_BUCKET, file_name)
-
-#         # Pre-signed URL
-#         url = s3.generate_presigned_url(
-#             "get_object",
-#             Params={"Bucket": AUDIO_BUCKET, "Key": file_name},
-#             ExpiresIn=3600
-#         )
-
-#         return {
-#             "statusCode": 200,
-#             'headers': {
-#             "Content-Type": "application/json",
-#             'Access-Control-Allow-Headers': 'Content-Type',
-#             'Access-Control-Allow-Origin': 'http://localhost:5173/',
-#             'Access-Control-Allow-Methods': 'OPTIONS,POST,GET'
-#         },
-#             "body": json.dumps({
-#                 "message": "Audio generated successfully",
-#                 "file": file_name,
-#                 "url": url
-#             })
-#         }
-
-#     except Exception as e:
-#         return {
-#             "statusCode": 500,
-#             "headers": { "Content-Type": "application/json" },
-#             "body": json.dumps({"error": str(e)})
-#         }
-
-
-        
-        # If action is only to fetch and return the text
-        # if action == "fetchOnly":
-        #     if not input_url:
-        #         return {
-        #             "statusCode": 400,
-        #             "headers": {
-        #                 "Content-Type": "application/json"
-        #             },
-        #             "body": json.dumps({"error": "No URL provided for fetchOnly action"})
-        #         }
