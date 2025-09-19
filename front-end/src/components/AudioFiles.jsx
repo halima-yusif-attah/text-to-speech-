@@ -83,7 +83,7 @@ function AudioFiles() {
 											{formatDate(audio.createdAt)}
 										</p>
 									</div>
-									<div className="flex space-x-2">
+									<div className="flex space-x-2 w-full justify-between items-center">
 										<button
 											onClick={() => handlePlayPause(audio.url, audio.id)}
 											className="btn-primary p-2 rounded"
@@ -93,14 +93,14 @@ function AudioFiles() {
 										</button>
 										<button
 											onClick={() => handleDownload(audio.url, audio.fileName)}
-											className="btn-start btn-gray p-2 rounded"
+											className=" btn-gray p-2 rounded w-fit"
 											title="Download"
 										>
 											<FaDownload size={14} />
 										</button>
 										<button
 											onClick={() => deleteAudio(audio.id)}
-											className="btn-start bg-red-600 hover:bg-red-700 p-2 rounded"
+											className=" bg-red-600 hover:bg-red-700 p-2 rounded w-fit"
 											title="Delete"
 										>
 											<FaTrash size={14} />

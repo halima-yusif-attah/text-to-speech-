@@ -56,7 +56,7 @@ function AddText() {
 								className="btn-start btn-gray text-sm"
 								onClick={() => openModal()}
 							>
-								Change
+								Change Voice
 							</button>
 						</div>
 					</div>

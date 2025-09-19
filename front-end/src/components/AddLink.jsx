@@ -68,7 +68,7 @@ function AddLink() {
 							className="btn-start btn-gray"
 							onClick={() => openModal()}
 						>
-							Select language
+							Select Voice
 						</button>
 					</div>
 
