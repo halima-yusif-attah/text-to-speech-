@@ -8,7 +8,7 @@ import { AudioContext } from "./context/AudioContext";
 function AddText() {
 	// const [url, setUrl] = useState("");
 	const audio = useContext(AudioContext);
-	const { text, setText, isPending, handleSubmit } = audio;
+	const { text, setText, isPending, handleSubmit, voices } = audio;
 	const modal = useContext(ModalContext);
 	const { openModal, showModal } = modal;
 
@@ -43,6 +43,24 @@ function AddText() {
 						></textarea>
 					</div>
 
+					{/* Voice Selection Display */}
+					<div className="w-full mb-4">
+						<div className="flex items-center justify-between p-3 bg-[#2C2540] rounded-lg border border-[#3A3452]">
+							<div className="text-white">
+								<span className="text-sm text-gray-400">Selected Voice: </span>
+								<span className="font-medium">{voices.find(v => v.Id === audio.selectedVoice)?.Name || "Joanna"}</span>
+								<span className="text-sm text-gray-400 ml-2">({voices.find(v => v.Id === audio.selectedVoice)?.LanguageName || "US English"})</span>
+							</div>
+							<button
+								type="button"
+								className="btn-start btn-gray text-sm"
+								onClick={() => openModal()}
+							>
+								Change
+							</button>
+						</div>
+					</div>
+
 					<div className="flex-center space-x-4">
 						<button
 							className="btn-start btn-purple"
@@ -50,13 +68,6 @@ function AddText() {
 							disabled={isPending}
 						>
 							{isPending ? "Submitting..." : "Convert to speech"}
-						</button>
-						<button
-							type="button"
-							className="btn-start btn-gray"
-							onClick={() => openModal()}
-						>
-							Select language
 						</button>
 					</div>
 

@@ -60,6 +60,12 @@ function AudioProvider({ children }) {
             return;
         }
 
+        // Get selected voice language code
+        const selectedVoiceObj = voices.find(v => v.Id === selectedVoice);
+        const voiceLanguageCode = selectedVoiceObj ? selectedVoiceObj.LanguageCode : "en-US";
+
+        console.log(`Using voice: ${selectedVoice}, language: ${voiceLanguageCode}`);
+
         // Now submit the text for audio generation
         const synthResponse = await fetch(
             `${API_URL}/synthesize`,
@@ -68,8 +74,8 @@ function AudioProvider({ children }) {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     text: textToUse,
-                    voiceId: "Joanna",
-                    languageCode: "en-US"
+                    voiceId: selectedVoice,
+                    languageCode: voiceLanguageCode
                 }),
             }
         );
@@ -83,7 +89,7 @@ function AudioProvider({ children }) {
 
         const synthData = await synthResponse.json();
         setUrl(synthData.url); // set presigned audio URL
-        toast.success("Audio generated successfully!");
+        toast.success(`Audio generated with ${selectedVoiceObj?.Name || selectedVoice} voice!`);
 
     } catch (error) {
         console.error("Error in handleSubmit:", error);
@@ -93,76 +99,6 @@ function AudioProvider({ children }) {
     }
 };
 
-
-	// const handleSubmit = async (e) => {
-	// 	e.preventDefault();
-	// 	setIsPending(true);
-
-	// 	try {
-	// 		let textToUse = text;
-
-	// 		// If a link is provided, fetch extracted text first
-	// 		if (link) {
-	// 			const fetchResponse = await fetch(
-	// 				"https://l0pv9n6z5j.execute-api.us-east-1.amazonaws.com/synthesize",
-	// 				{
-	// 					method: "POST",
-	// 					headers: { "Content-Type": "application/json" },
-	// 					body: JSON.stringify({ url: link, action: "fetchOnly" }),
-	// 				}
-	// 			);
-
-	// 			if (!fetchResponse.ok) {
-	// 				const errorData = await fetchResponse.json();
-	// 				toast.error(errorData.error || "Failed to fetch text from URL");
-	// 				setIsPending(false);
-	// 				return;
-	// 			}
-
-	// 			const fetchData = await fetchResponse.json();
-	// 			textToUse = fetchData.text;
-
-	// 			setText(textToUse); // show fetched text in UI
-	// 			toast.success("Text extracted successfully from URL!");
-	// 		}
-
-	// 		if (!textToUse || textToUse.trim() === "") {
-	// 			toast.error("Please enter text or provide a valid URL");
-	// 			setIsPending(false);
-	// 			return;
-	// 		}
-
-	// 		// Now submit the text for audio generation
-	// 		const synthResponse = await fetch(
-	// 			"https://l0pv9n6z5j.execute-api.us-east-1.amazonaws.com/synthesize",
-	// 			{
-	// 				method: "POST",
-	// 				headers: { "Content-Type": "application/json" },
-	// 				body: JSON.stringify({
-	// 					text: textToUse,
-	// 					voiceId: "Joanna",
-	// 					languageCode: "en-US",
-	// 				}),
-	// 			}
-	// 		);
-
-	// 		if (!synthResponse.ok) {
-	// 			const errorData = await synthResponse.json();
-	// 			toast.error(errorData.error || "Failed to generate audio");
-	// 			setIsPending(false);
-	// 			return;
-	// 		}
-
-	// 		const synthData = await synthResponse.json();
-	// 		setUrl(synthData.url); // set presigned audio URL
-	// 		toast.success("Audio generated successfully!");
-	// 	} catch (error) {
-	// 		console.error("Error in handleSubmit:", error);
-	// 		toast.error("Oops! Something went wrong: " + error.message);
-	// 	} finally {
-	// 		setIsPending(false);
-	// 	}
-	// };
 
 
 	const fetchTextFromUrl = async (link) => {
