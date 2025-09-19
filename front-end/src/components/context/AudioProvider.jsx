@@ -61,7 +61,7 @@ function AudioProvider({ children }) {
             textToUse = fetchData.text;
 
             setText(textToUse); // show fetched text in UI
-            toast.success("Text extracted successfully from URL!");
+            toast.success("Text extracted successfully! Generating audio...");
         }
 
         if (!textToUse || textToUse.trim() === "") {

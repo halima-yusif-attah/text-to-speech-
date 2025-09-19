@@ -94,6 +94,19 @@ resource "aws_s3_bucket_public_access_block" "block" {
   restrict_public_buckets = true
 }
 
+resource "aws_s3_bucket_lifecycle_configuration" "tts_files_lifecycle" {
+  bucket = aws_s3_bucket.tts_files.id
+
+  rule {
+    id     = "delete_audio_files"
+    status = "Enabled"
+
+    expiration {
+      days = 3
+    }
+  }
+}
+
 
 # -------------------------
 # IAM Role for Lambda
@@ -187,7 +200,7 @@ resource "aws_apigatewayv2_api" "http" {
   protocol_type = "HTTP"
 
   cors_configuration {
-    allow_origins = ["http://localhost:5173", "http://${aws_s3_bucket_website_configuration.frontend.website_endpoint}"]
+    allow_origins = [var.allowed_origin]
     allow_methods = ["POST", "OPTIONS"]
     allow_headers = ["Content-Type"]
     max_age       = 3600

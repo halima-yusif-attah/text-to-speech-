@@ -10,16 +10,15 @@ function ModalContent() {
 	const modal = useContext(ModalContext);
 	const { closeModal } = modal;
 	const {
-		languages,
 		setSelectedLanguage,
 		setSelectedVoice,
-		voices,
-		selectedLanguage,
+		selectedVoice,
+		voices,	
 	} = useContext(AudioContext);
 
 	// Filter voices based on search term
 	const filteredVoices = useMemo(() => {
-		if (!searchTerm) return voices.slice(0, 20); // Show first 20 by default
+		if (!searchTerm) return voices.slice(0, 20); 
 		return voices.filter(voice => 
 			voice.Name.toLowerCase().includes(searchTerm.toLowerCase()) ||
 			voice.LanguageName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -30,7 +29,7 @@ function ModalContent() {
 	const handleVoiceSelect = (voice) => {
 		setSelectedLanguage(voice.LanguageCode);
 		setSelectedVoice(voice.Id);
-		closeModal(); // Close modal after selection
+		closeModal(); 
 	};
 
 

@@ -69,7 +69,6 @@ function Slider() {
 
 	return (
 		<div className="w-full space-y-4">
-			{/* Chunked Mode Info */}
 			{isChunkedMode && (
 				<div className="bg-[#2C2540] p-3 rounded-lg border border-[#3A3452] text-center">
 					<p className="text-white text-sm">
@@ -106,7 +105,7 @@ function Slider() {
 					disabled={!currentAudio}
 					title="Save Audio"
 				>
-					<FaSave size={20} />
+					<FaSave size={20} /> <span>Save</span>
 				</button>
 			</div>
 
@@ -119,7 +118,11 @@ function Slider() {
 						className="btn-start btn-purple px-6 py-2"
 						disabled={audio.isPending}
 					>
-						{audio.isPending ? "Generating..." : `Generate Next Chunk (${currentChunkIndex + 1}/${textChunks.length})`}
+						{audio.isPending
+							? "Generating..."
+							: `Generate Next Chunk (${currentChunkIndex + 1}/${
+									textChunks.length
+							  })`}
 					</button>
 				</div>
 			)}

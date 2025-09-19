@@ -25,5 +25,5 @@ variable "audio_bucket_name" {
 variable "allowed_origin" {
   description = "Allowed CORS origin for the frontend"
   type        = string
-  default     = "*"
+  default     = "http://text-to-speech-app-frontend-dev.s3-website-us-east-1.amazonaws.com"
 }

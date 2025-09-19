@@ -12,7 +12,7 @@ s3 = boto3.client("s3")
 
 # Environment variable
 AUDIO_BUCKET = os.environ["AUDIO_BUCKET"]
-ALLOWED_ORIGIN = "*"  # Allow all origins for simplicity
+ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "*")
 
 # Function to fetch text from a URL
 def fetch_text_from_url(url):
@@ -79,7 +79,7 @@ def lambda_handler(event, context):
                 "statusCode": 200,
                 "headers": {
                     "Content-Type": "application/json",
-                    "Access-Control-Allow-Origin": "*",
+                    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
                     "Access-Control-Allow-Methods": "OPTIONS,POST,GET"
                 },
                 "body": json.dumps({"voices": voices})
@@ -91,7 +91,7 @@ def lambda_handler(event, context):
                 "statusCode": 400,
                 "headers": {
                     "Content-Type": "application/json",
-                    "Access-Control-Allow-Origin": "*",
+                    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
                     "Access-Control-Allow-Methods": "OPTIONS,POST,GET"
                 },
                 "body": json.dumps({"error": "No text or URL provided"})
@@ -105,7 +105,7 @@ def lambda_handler(event, context):
                 "statusCode": 200,
                 "headers": {
                     "Content-Type": "application/json",
-                    "Access-Control-Allow-Origin": "*",
+                    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
                     "Access-Control-Allow-Methods": "OPTIONS,POST,GET"
                 },
                 "body": json.dumps({"text": fetched_text})
@@ -126,34 +126,41 @@ def lambda_handler(event, context):
             print(f"Text truncated to {max_length} characters")
 
         # Determine the best engine for this voice
-        # First, get voice details to check supported engines
+        engine = None  # Let Polly choose by default
         try:
             voice_details = polly.describe_voices(VoiceId=voice_id)
-            supported_engines = voice_details['Voices'][0]['SupportedEngines']
-            
-            # Choose engine in order of preference: neural > standard > generative
-            if 'neural' in supported_engines:
-                engine = 'neural'
-            elif 'standard' in supported_engines:
-                engine = 'standard'
-            elif 'generative' in supported_engines:
-                engine = 'generative'
-            else:
-                engine = supported_engines[0]  # Use first available
+            if voice_details['Voices']:
+                supported_engines = voice_details['Voices'][0]['SupportedEngines']
                 
-            print(f"Using engine: {engine} for voice: {voice_id}")
-            
+                # Choose engine in order of preference: neural > standard > generative
+                if 'neural' in supported_engines:
+                    engine = 'neural'
+                elif 'standard' in supported_engines:
+                    engine = 'standard'
+                elif 'generative' in supported_engines:
+                    engine = 'generative'
+                else:
+                    engine = supported_engines[0]  # Use first available
+                    
+                print(f"Using engine: {engine} for voice: {voice_id}")
+            else:
+                print(f"No voice details found for {voice_id}, letting Polly choose engine")
+                
         except Exception as e:
-            print(f"Could not get voice details, using standard engine: {e}")
-            engine = 'standard'
+            print(f"Could not get voice details for {voice_id}: {e}, letting Polly choose engine")
+            engine = None
 
         # Generate audio with Polly using appropriate engine
-        response = polly.synthesize_speech(
-            Text=text,
-            OutputFormat="mp3",
-            VoiceId=voice_id,
-            Engine=engine
-        )
+        synthesize_params = {
+            "Text": text,
+            "OutputFormat": "mp3",
+            "VoiceId": voice_id
+        }
+        
+        if engine:
+            synthesize_params["Engine"] = engine
+            
+        response = polly.synthesize_speech(**synthesize_params)
 
         file_name = f"{uuid.uuid4()}.mp3"
         file_path = f"/tmp/{file_name}"
@@ -177,7 +184,7 @@ def lambda_handler(event, context):
             "statusCode": 200,
             "headers": {
                 "Content-Type": "application/json",
-                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
                 "Access-Control-Allow-Methods": "OPTIONS,POST,GET"
             },
             "body": json.dumps({
@@ -195,7 +202,7 @@ def lambda_handler(event, context):
             "statusCode": 500,
             "headers": {
                 "Content-Type": "application/json",
-                "Access-Control-Allow-Origin": "*"
+                "Access-Control-Allow-Origin": ALLOWED_ORIGIN
             },
             "body": json.dumps({"error": str(e)})
         }
