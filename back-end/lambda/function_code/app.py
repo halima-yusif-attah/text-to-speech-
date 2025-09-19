@@ -99,32 +99,7 @@ def lambda_handler(event, context):
 
       
 
-        if action == "listVoices":
-            language_code = event.get("languageCode")
-            engine = event.get("engine")
-            include_additional = event.get("includeAdditionalLanguageCodes", False)
-
-            describe_args = {}
-            if language_code:
-                describe_args["LanguageCode"] = language_code
-            if engine:
-                describe_args["Engine"] = engine
-            if include_additional:
-                describe_args["IncludeAdditionalLanguageCodes"] = True
-
-            response = polly.describe_voices(**describe_args)
-            voices = response["Voices"]
-            return {
-                "statusCode": 200,
-                "headers": {
-                    "Content-Type": "application/json",
-                    "Access-Control-Allow-Origin": "*",
-                    "Access-Control-Allow-Methods": "OPTIONS,POST,GET"
-                },
-                "body": json.dumps({"voices": voices})
-            }
-
-        elif action == "fetchOnly":
+        if action == "fetchOnly":
             fetched_text = fetch_text_from_url(input_url)
             return {
                 "statusCode": 200,
@@ -150,11 +125,34 @@ def lambda_handler(event, context):
             text = text[:max_length]
             print(f"Text truncated to {max_length} characters")
 
-        # Generate audio with Polly
+        # Determine the best engine for this voice
+        # First, get voice details to check supported engines
+        try:
+            voice_details = polly.describe_voices(VoiceId=voice_id)
+            supported_engines = voice_details['Voices'][0]['SupportedEngines']
+            
+            # Choose engine in order of preference: neural > standard > generative
+            if 'neural' in supported_engines:
+                engine = 'neural'
+            elif 'standard' in supported_engines:
+                engine = 'standard'
+            elif 'generative' in supported_engines:
+                engine = 'generative'
+            else:
+                engine = supported_engines[0]  # Use first available
+                
+            print(f"Using engine: {engine} for voice: {voice_id}")
+            
+        except Exception as e:
+            print(f"Could not get voice details, using standard engine: {e}")
+            engine = 'standard'
+
+        # Generate audio with Polly using appropriate engine
         response = polly.synthesize_speech(
             Text=text,
             OutputFormat="mp3",
-            VoiceId=voice_id
+            VoiceId=voice_id,
+            Engine=engine
         )
 
         file_name = f"{uuid.uuid4()}.mp3"
