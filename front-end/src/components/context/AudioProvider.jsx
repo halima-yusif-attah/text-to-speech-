@@ -118,7 +118,7 @@ function AudioProvider({ children }) {
 						"Content-Type": "application/json",
 					},
 					body: JSON.stringify({
-						link,
+						url: link,
 						action: "fetchOnly",
 					}),
 				}
